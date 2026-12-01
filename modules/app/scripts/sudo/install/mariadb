@@ -1,8 +1,8 @@
 #!/bin/bash
 #C# --system
 
-# Par défaut, on installe MariaDB 11.4 LTS depuis les dépôts officiels
-# Utiliser --system pour installer depuis les dépôts système
+# By default, install MariaDB 11.4 LTS from the official upstream repositories.
+# Pass --system to install from the distribution packages instead.
 if [ "$system" != "on" ]; then
   apt install apt-transport-https curl -y
 
@@ -43,15 +43,15 @@ fi
 
 apt install -y mariadb-server
 
-# Désactiver les plugins de compression non disponibles dans MariaDB 11.4
-# Ces fichiers de configuration causent des erreurs au démarrage
+# Disable optional compression provider configs unavailable by default in MariaDB 11.4
+# to prevent service startup errors.
 for provider in provider_bzip2 provider_lz4 provider_lzma provider_lzo provider_snappy; do
   if [ -f /etc/mysql/mariadb.conf.d/${provider}.cnf ]; then
     mv /etc/mysql/mariadb.conf.d/${provider}.cnf /etc/mysql/mariadb.conf.d/${provider}.cnf.disabled 2>/dev/null || true
   fi
 done
 
-# Redémarrer MariaDB pour appliquer les changements
+# Restart MariaDB to apply configuration changes
 systemctl restart mariadb 2>/dev/null || service mariadb restart 2>/dev/null || true
 
 [ ! -f /root/.my.cnf ] && tb mysql sudo/install/root --force

@@ -13,23 +13,23 @@ backs_sytem=7
 
 [ -e /etc/tb/backup ] && . /etc/tb/backup
 
-# Convention: le dossier nosav est toujours exclu des backups
+# Convention: the nosav directory is always excluded from backups
 nosav="--exclude=./nosav"
 
-# Une base non sauvegardee produit un .sql.bz2 qui se decompresse en zero
-# octet. Le wrapper tb rendant toujours 0, c'est le fichier qu'il faut
-# verifier : sans ce controle, une sauvegarde vide s'annonce « Done ».
+# An unbacked-up database produces a .sql.bz2 archive that decompresses to
+# zero bytes. Because the tb wrapper always exits 0, verify the output file
+# directly; without this check, an empty backup would still report "Done".
 function db_dump_check
 {
 	local f=$1 name=$2
 
 	if [ "$(bzcat "$f" 2>/dev/null | head -c 100 | wc -c)" -eq 0 ]; then
-		echoc -r1 "############## ECHEC $name DB — dump vide, sauvegarde inutilisable !" >&2
+		echoc -r1 "############## FAILED $name DB — empty dump, unusable backup!" >&2
 	fi
 
-	# Toujours 0 : le wrapper tb tourne en « set -e », un retour non nul
-	# interromprait la sauvegarde des applications suivantes. Le message est
-	# le signal, puisque tb sort de toute facon avec 0.
+	# Always return 0: the tb wrapper runs with "set -e", so a non-zero status
+	# would abort backups of subsequent applications. Stderr is the failure
+	# signal because tb exits 0 regardless.
 	return 0
 }
 
@@ -52,7 +52,7 @@ if [ "$app" = All ]; then
 	echo "############## $dir/etc ##############"
 	tar cjf $dir/etc.tar.bz2 -C /etc . | true
 
-	# Backup /root : seulement les fichiers essentiels qui existent
+	# Backup /root: include only essential dotfiles that exist
 	echo "############## $dir/root ##############"
 	root_files=""
 	for f in .ssh .bash_history .bashrc .bash_profile .profile .my.cnf .vimrc .gitconfig sav; do
@@ -61,10 +61,9 @@ if [ "$app" = All ]; then
 	[ -n "$root_files" ] && tar cjf $dir/root.tar.bz2 -C /root $root_files | true
 	echo
 
-	# Le mode All ignorait $type et sauvegardait toujours tout, alors que le
-	# mode manuel le respecte et que l'aide annonce « All db app ». Une machine
-	# dont les applications pesent plus que le disque ne pouvait donc pas
-	# planifier la seule sauvegarde des bases.
+	# "All" mode previously ignored $type and backed up everything, whereas
+	# manual mode honors it and completion advertises "All db app". Hosts whose
+	# application trees exceed backup disk capacity can now schedule db-only runs.
 	if [[ "$type" = "All" || "$type" = "db" ]]; then
 		date
 		echo "############## ALL MYSQL ##############"

@@ -1,27 +1,27 @@
 #!/bin/bash
 
-# Utiliser mariadb si disponible, sinon mysql (compatibilité vieux systèmes)
+# Prefer mariadb client when available, falling back to mysql on older systems
 if command -v mariadb >/dev/null 2>&1; then
   MYSQL_CMD=mariadb
 else
   MYSQL_CMD=mysql
 fi
 
-# Exécuter mysql/mariadb en filtrant uniquement le warning de dépréciation
+# Run mysql/mariadb while filtering out only the deprecated binary name warning
 function mysql_exec() {
-  # Créer un fichier temporaire pour stderr
+  # Create a temporary file for stderr
   local stderr_file=$(mktemp)
   
-  # Exécuter la commande en capturant stderr séparément
+  # Execute command while capturing stderr separately
   "$@" 2>"$stderr_file"
   local exit_code=$?
   
-  # Filtrer et afficher stderr en excluant le warning de dépréciation
+  # Forward stderr excluding the deprecated binary name warning
   if [ -s "$stderr_file" ]; then
     grep -v "mysql: Deprecated program name" "$stderr_file" >&2
   fi
   
-  # Nettoyer
+  # Clean up
   rm -f "$stderr_file"
   
   return $exit_code
@@ -54,10 +54,9 @@ function mysql_query {
 	f_cnf=$d_home/.my.cnf
 	f_passwd=$d_home/etc/mysql/localhost/passwd
 
-	# Identifiants, dans l'ordre : ~/.my.cnf, le fichier de mot de passe de
-	# l'application, puis le socket unix — c'est ainsi que root s'authentifie
-	# sur une installation MariaDB par defaut. Sans ce dernier recours, une
-	# machine sans ~/.my.cnf ne pouvait plus interroger la base du tout.
+	# Credential resolution order: ~/.my.cnf, application password file, then
+	# Unix socket authentication (default for root on MariaDB). Without the
+	# socket fallback, hosts without ~/.my.cnf could not query MariaDB at all.
 	if [ -e $f_cnf ]; then
 		the_auth=""
 	elif [ -e $f_passwd ]; then
@@ -65,7 +64,7 @@ function mysql_query {
 	elif $MYSQL_CMD -B -u$db_user -h$db_host_to -s $the_port -e 'SELECT 1' >/dev/null 2>&1; then
 		the_auth=""
 	else
-		echoc -r1 "mysql_query: ni $f_cnf ni $f_passwd, et la connexion par socket a échoué pour $db_user !" >&2
+		echoc -r1 "mysql_query: neither $f_cnf nor $f_passwd found, and Unix socket login failed for $db_user!" >&2
 		return 1
 	fi
 

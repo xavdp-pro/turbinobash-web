@@ -4,7 +4,7 @@
 #C# $(mysql_table_list ${A_PARAMS[CINDEX-1]})
 #C--# --prefix=_test_
 
-# Exécuter mysqldump en filtrant uniquement le warning de dépréciation
+# Run mysqldump/mariadb-dump while filtering out the deprecated binary name warning
 function mysqldump_exec() {
   local stderr_file=$(mktemp)
   "$@" 2>"$stderr_file"
@@ -42,8 +42,8 @@ elif [ -e ~/etc/mysql/localhost/passwd ]; then
   echo "SET FOREIGN_KEY_CHECKS=1;"
   echo "SET UNIQUE_CHECKS=1;"
 elif $MYSQLDUMP_CMD -u$(id -u -n) --skip-lock-tables --no-data --no-create-info $@ >/dev/null 2>&1; then
-  # Ni ~/.my.cnf ni le fichier de mot de passe, mais le socket unix suffit :
-  # c'est le cas de root sur une installation MariaDB par defaut.
+  # Neither ~/.my.cnf nor the password file exists, but Unix socket auth succeeds
+  # (standard behavior for root on a default MariaDB installation).
   echo "SET FOREIGN_KEY_CHECKS=0;"
   echo "SET UNIQUE_CHECKS=0;"
   echo ""
@@ -52,9 +52,9 @@ elif $MYSQLDUMP_CMD -u$(id -u -n) --skip-lock-tables --no-data --no-create-info 
   echo "SET FOREIGN_KEY_CHECKS=1;"
   echo "SET UNIQUE_CHECKS=1;"
 else
-  # Sans ce garde-fou le script ecrivait un fichier vide et rendait 0 : la
-  # sauvegarde etait annoncee reussie alors qu'elle ne contenait rien.
-  echoc -r1 "db/dump: aucun identifiant utilisable pour $(id -u -n) (~/.my.cnf, ~/etc/mysql/localhost/passwd ou socket) — dump impossible !" >&2
+  # Without this guard, the script wrote an empty dump and exited 0, causing
+  # backups to report success even though nothing was exported.
+  echoc -r1 "db/dump: no usable credentials for $(id -u -n) (~/.my.cnf, ~/etc/mysql/localhost/passwd, or Unix socket) — dump aborted!" >&2
   return 1
 fi
 

@@ -14,7 +14,7 @@ class JConfig {
 
 
 	public $offline = false;
-	public $offline_message = 'Ce site est en maintenance.<br>Merci de revenir ultérieurement.';
+	public $offline_message = 'This site is down for maintenance.<br>Please check back again soon.';
 	public $display_offline_message = 1;
 	public $offline_image = '';
 	public $sitename = 'JOOMLAZEST';

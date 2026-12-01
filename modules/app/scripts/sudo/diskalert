@@ -3,7 +3,7 @@
 #C# --threshold=85
 
 
-# Alertes à 90% tous les jours à 3h30
+# Daily disk usage alert at 03:30 when usage reaches 90%
 # 30 3 * * * /bin/tb app sudo/diskalert email@domain.tld --threshold=90
 
 

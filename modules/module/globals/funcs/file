@@ -105,7 +105,7 @@ function profil_export
 
 # 	profil=$TB_PROFIL
 	f_profil=$TB_DIR_PROFILS/hostname-$hostname/profil
-# TODO ckoi ça ?
+# Resolve active hostname profile when TB_PROFIL_TYPE is set to hostname
 	if [[ $TB_PROFIL_TYPE = hostname && -f $f_profil ]]; then
 		profil=$(cat $f_profil)
 
@@ -301,11 +301,11 @@ function archive_export_profil
 
 		if [ ! -f $archive_file ]
 		then
-			echoc -y0 "$profil$dom $archive unexistant"
+			echoc -y0 "$profil$dom $archive missing"
 
 			continue
 		fi
-		echoc -g1 "$profil$dom $archive existant"
+		echoc -g1 "$profil$dom $archive found"
 
 		if [ -f $archive_file ]
 		then
